@@ -1,0 +1,1206 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>投资智析 - 个人投资分析决策平台</title>
+    <script src="https://cdn.tailwindcss.com/3.3.3"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <style>
+        /* 基础样式 */
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: #f8fafc;
+            color: #1e293b;
+        }
+        
+        /* 金融蓝色主题 */
+        :root {
+            --primary-color: #1e40af;
+            --secondary-color: #3b82f6;
+            --accent-color: #60a5fa;
+            --success-color: #22c55e;
+            --danger-color: #ef4444;
+            --warning-color: #f59e0b;
+            --light-bg: #f8fafc;
+            --dark-bg: #0f172a;
+        }
+        
+        /* 自定义样式 */
+        .card {
+            transition: all 0.3s ease;
+            border-radius: 0.75rem;
+            overflow: hidden;
+        }
+        
+        .card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 24px -8px rgba(30, 64, 175, 0.15);
+        }
+        
+        .nav-item {
+            position: relative;
+            transition: all 0.2s ease;
+        }
+        
+        .nav-item::after {
+            content: '';
+            position: absolute;
+            bottom: -4px;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background-color: var(--secondary-color);
+            transition: width 0.3s ease;
+        }
+        
+        .nav-item:hover::after, .nav-item.active::after {
+            width: 100%;
+        }
+        
+        .nav-item.active {
+            color: var(--primary-color);
+            font-weight: 600;
+        }
+        
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0.25rem 0.5rem;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+        
+        .badge-up {
+            background-color: rgba(239, 68, 68, 0.1);
+            color: var(--danger-color);
+        }
+        
+        .badge-down {
+            background-color: rgba(34, 197, 94, 0.1);
+            color: var(--success-color);
+        }
+        
+        .badge-neutral {
+            background-color: rgba(148, 163, 184, 0.1);
+            color: #64748b;
+        }
+        
+        .chart-container {
+            height: 300px;
+            width: 100%;
+        }
+        
+        .glassmorphism {
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.07);
+        }
+        
+        /* 动画效果 */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .animate-fade-in {
+            animation: fadeIn 0.5s ease forwards;
+        }
+        
+        /* 响应式导航 */
+        .mobile-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            z-index: 50;
+            background-color: white;
+            border-top: 1px solid #e2e8f0;
+            display: none;
+        }
+        
+        @media (max-width: 768px) {
+            .mobile-nav {
+                display: flex;
+            }
+            
+            .desktop-nav {
+                display: none;
+            }
+            
+            .main-content {
+                padding-bottom: 80px;
+            }
+        }
+        
+        /* 滚动条样式 */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        
+        /* 骨架屏样式 */
+        .skeleton {
+            background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+            background-size: 200% 100%;
+            animation: skeleton-loading 1.5s infinite;
+        }
+        
+        @keyframes skeleton-loading {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+        
+        /* 实时更新指示器 */
+        .live-indicator {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+        }
+        
+        .live-indicator::before {
+            content: '';
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: #ef4444;
+            margin-right: 6px;
+            animation: pulse 1.5s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        /* 新闻卡片时间线 */
+        .timeline-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background-color: var(--primary-color);
+            position: relative;
+        }
+        
+        .timeline-dot::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background-color: rgba(59, 130, 246, 0.2);
+            animation: pulse-ring 2s infinite;
+        }
+        
+        @keyframes pulse-ring {
+            0% { transform: translate(-50%, -50%) scale(0.8); opacity: 1; }
+            100% { transform: translate(-50%, -50%) scale(1.5); opacity: 0; }
+        }
+        
+        /* 搜索结果高亮 */
+        .search-highlight {
+            background-color: rgba(245, 158, 11, 0.2);
+            padding: 0 2px;
+            border-radius: 2px;
+        }
+        
+        /* 实时更新的数字动画 */
+        @keyframes countUp {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .count-up {
+            animation: countUp 0.5s ease forwards;
+        }
+        
+        /* 实时刷新按钮 */
+        .refresh-btn {
+            transition: transform 0.3s ease;
+        }
+        
+        .refresh-btn:hover {
+            transform: rotate(180deg);
+        }
+        
+        /* 加载动画 */
+        .loader {
+            border: 3px solid rgba(59, 130, 246, 0.1);
+            border-radius: 50%;
+            border-top: 3px solid var(--secondary-color);
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        /* 指数卡片样式 */
+        .index-card {
+            transition: all 0.3s ease;
+        }
+        
+        .index-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 16px -4px rgba(30, 64, 175, 0.1);
+        }
+        
+        /* 市场板块样式 */
+        .market-section {
+            background-color: white;
+            border-radius: 0.75rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+        
+        .market-section-header {
+            background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+            color: white;
+            padding: 1rem;
+        }
+        
+        /* 股票列表样式 */
+        .stock-item {
+            transition: all 0.2s ease;
+        }
+        
+        .stock-item:hover {
+            background-color: #f8fafc;
+        }
+        
+        /* 市场概览图表容器 */
+        .market-chart-container {
+            height: 250px;
+            width: 100%;
+        }
+        
+        /* 排序按钮样式 */
+        .sort-btn {
+            transition: all 0.2s ease;
+            border: 1px solid #e2e8f0;
+        }
+        
+        .sort-btn:hover {
+            background-color: #f1f5f9;
+        }
+        
+        .sort-btn.active {
+            background-color: var(--primary-color);
+            color: white;
+            border-color: var(--primary-color);
+        }
+        
+        /* 可信度评分样式 */
+        .credibility-score {
+            display: inline-flex;
+            align-items: center;
+            font-size: 0.75rem;
+            padding: 0.125rem 0.375rem;
+            border-radius: 0.25rem;
+            background-color: rgba(34, 197, 94, 0.1);
+            color: var(--success-color);
+        }
+        
+        .credibility-score.medium {
+            background-color: rgba(245, 158, 11, 0.1);
+            color: var(--warning-color);
+        }
+        
+        .credibility-score.low {
+            background-color: rgba(239, 68, 68, 0.1);
+            color: var(--danger-color);
+        }
+
+        /* 事实更新按钮样式 */
+        .fact-update-btn {
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+        
+        .fact-update-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(59, 130, 246, 0.3);
+        }
+        
+        .fact-update-btn:active {
+            transform: translateY(0);
+        }
+        
+        .fact-update-btn::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background-color: rgba(255, 255, 255, 0.3);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+        
+        .fact-update-btn:active::after {
+            width: 300px;
+            height: 300px;
+        }
+    </style>
+</head>
+<body>
+    <!-- 顶部导航栏 -->
+    <header class="sticky top-0 z-40 bg-white shadow-sm">
+        <div class="container mx-auto px-4 py-3 flex items-center justify-between">
+            <div class="flex items-center">
+                <div class="w-10 h-10 rounded-lg bg-gradient-to-br from-blue-800 to-blue-500 flex items-center justify-center text-white mr-3">
+                    <i class="fas fa-chart-line text-xl"></i>
+                </div>
+                <h1 class="text-xl font-bold text-blue-900">投资智析</h1>
+                <span class="ml-2 text-xs bg-red-100 text-red-600 px-2 py-0.5 rounded-full live-indicator">实时</span>
+            </div>
+            
+            <!-- 桌面端导航 -->
+            <nav class="desktop-nav">
+                <ul class="flex space-x-8">
+                    <li><a href="#market-overview" class="nav-item active">市场概览</a></li>
+                    <li><a href="#news" class="nav-item">新闻分析</a></li>
+                    <li><a href="#events" class="nav-item">事件挖掘</a></li>
+                    <li><a href="#reports" class="nav-item">机构报告</a></li>
+                    <li><a href="#policies" class="nav-item">政策分析</a></li>
+                    <li><a href="#knowledge" class="nav-item">投资知识</a></li>
+                    <li><a href="#experts" class="nav-item">名家观点</a></li>
+                </ul>
+            </nav>
+            
+            <!-- 搜索、刷新和事实更新按钮 -->
+            <div class="flex items-center space-x-3">
+                <button id="factUpdateButton" class="fact-update-btn bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium flex items-center">
+                    <i class="fas fa-sync-alt mr-2"></i>事实更新
+                </button>
+                <button id="refreshButton" class="p-2 rounded-full hover:bg-gray-100 transition-colors refresh-btn" title="刷新数据">
+                    <i class="fas fa-sync-alt text-gray-600"></i>
+                </button>
+                <button id="searchButton" class="p-2 rounded-full hover:bg-gray-100 transition-colors">
+                    <i class="fas fa-search text-gray-600"></i>
+                </button>
+            </div>
+        </div>
+        
+        <!-- 搜索框 -->
+        <div id="searchContainer" class="hidden px-4 pb-4">
+            <div class="relative">
+                <input type="text" id="searchInput" placeholder="搜索行业、公司或关键词..." 
+                       class="w-full py-2 pl-10 pr-4 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                <i class="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                <button id="closeSearch" class="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="mt-2 text-sm text-gray-500">
+                <span class="font-medium">热门搜索:</span> 人工智能、新能源、半导体、医药生物、消费升级
+            </div>
+        </div>
+    </header>
+    
+    <!-- 移动端导航栏 -->
+    <nav class="mobile-nav">
+        <a href="#market-overview" class="flex-1 flex flex-col items-center py-3 text-blue-600 mobile-nav-link">
+            <i class="fas fa-chart-pie text-xl mb-1"></i>
+            <span class="text-xs">市场概览</span>
+        </a>
+        <a href="#news" class="flex-1 flex flex-col items-center py-3 text-gray-500 mobile-nav-link">
+            <i class="fas fa-newspaper text-xl mb-1"></i>
+            <span class="text-xs">新闻分析</span>
+        </a>
+        <a href="#events" class="flex-1 flex flex-col items-center py-3 text-gray-500 mobile-nav-link">
+            <i class="fas fa-lightbulb text-xl mb-1"></i>
+            <span class="text-xs">事件挖掘</span>
+        </a>
+        <a href="#reports" class="flex-1 flex flex-col items-center py-3 text-gray-500 mobile-nav-link">
+            <i class="fas fa-file-alt text-xl mb-1"></i>
+            <span class="text-xs">机构报告</span>
+        </a>
+        <a href="#knowledge" class="flex-1 flex flex-col items-center py-3 text-gray-500 mobile-nav-link">
+            <i class="fas fa-book text-xl mb-1"></i>
+            <span class="text-xs">投资知识</span>
+        </a>
+    </nav>
+    
+    <!-- 主内容区 -->
+    <main class="main-content container mx-auto px-4 py-6">
+        <!-- 市场概览 -->
+        <section id="market-overview" class="mb-10">
+            <div class="flex items-center justify-between mb-6">
+                <h2 class="text-xl font-bold text-gray-800 flex items-center">
+                    <i class="fas fa-chart-pie text-blue-600 mr-2"></i>市场概览
+                    <span class="ml-2 text-xs bg-red-100 text-red-600 px-2 py-0.5 rounded-full live-indicator">实时更新</span>
+                </h2>
+                <div class="flex items-center text-sm text-gray-500">
+                    <span id="updateTime">更新于 2024-06-15 15:30:45</span>
+                    <button id="marketRefreshButton" class="ml-2 p-1 rounded-full hover:bg-gray-100 transition-colors refresh-btn">
+                        <i class="fas fa-sync-alt text-gray-500"></i>
+                    </button>
+                </div>
+            </div>
+            
+            <!-- 股市指数一览表 -->
+            <div class="bg-white rounded-lg shadow overflow-hidden mb-8">
+                <div class="overflow-x-auto">
+                    <table class="min-w-full">
+                        <thead>
+                            <tr class="bg-blue-50 border-b border-gray-200">
+                                <th class="py-3 px-4 text-left text-sm font-medium text-gray-700">指数名称</th>
+                                <th class="py-3 px-4 text-left text-sm font-medium text-gray-700">代码</th>
+                                <th class="py-3 px-4 text-right text-sm font-medium text-gray-700">最新价</th>
+                                <th class="py-3 px-4 text-right text-sm font-medium text-gray-700">涨跌额</th>
+                                <th class="py-3 px-4 text-right text-sm font-medium text-gray-700">涨跌幅</th>
+                                <th class="py-3 px-4 text-right text-sm font-medium text-gray-700">成交量(亿)</th>
+                                <th class="py-3 px-4 text-right text-sm font-medium text-gray-700">走势</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- 上证指数 -->
+                            <tr class="index-card border-b border-gray-100 hover:bg-blue-50">
+                                <td class="py-3 px-4 text-sm font-medium">上证指数</td>
+                                <td class="py-3 px-4 text-sm text-gray-500">SHCOMP</td>
+                                <td class="py-3 px-4 text-right text-sm font-medium">3,268.78</td>
+                                <td class="py-3 px-4 text-right text-sm text-red-500">+27.56</td>
+                                <td class="py-3 px-4 text-right text-sm text-red-500">+0.85%</td>
+                                <td class="py-3 px-4 text-right text-sm">2,345</td>
+                                <td class="py-3 px-4">
+                                    <div class="h-12">
+                                        <canvas id="shIndexChart"></canvas>
+                                    </div>
+                                </td>
+                            </tr>
+                            
+                            <!-- 深证成指 -->
+                            <tr class="index-card border-b border-gray-100 hover:bg-blue-50">
+                                <td class="py-3 px-4 text-sm font-medium">深证成指</td>
+                                <td class="py-3 px-4 text-sm text-gray-500">SZSE</td>
+                                <td class="py-3 px-4 text-right text-sm font-medium">11,023.45</td>
+                                <td class="py-3 px-4 text-right text-sm text-red-500">+131.89</td>
+                                <td class="py-3 px-4 text-right text-sm text-red-500">+1.21%</td>
+                                <td class="py-3 px-4 text-right text-sm">3,456</td>
+                                <td class="py-3 px-4">
+                                    <div class="h-12">
+                                        <canvas id="szIndexChart"></canvas>
+                                    </div>
+                                </td>
+                            </tr>
+                            
+                            <!-- 创业板指 -->
+                            <tr class="index-card border-b border-gray-100 hover:bg-blue-50">
+                                <td class="py-3 px-4 text-sm font-medium">创业板指</td>
+                                <td class="py-3 px-4 text-sm text-gray-500">CYBZ</td>
+                                <td class="py-3 px-4 text-right text-sm font-medium">2,256.78</td>
+                                <td class="py-3 px-4 text-right text-sm text-red-500">+34.56</td>
+                                <td class="py-3 px-4 text-right text-sm text-red-500">+1.56%</td>
+                                <td class="py-3 px-4 text-right text-sm">1,234</td>
+                                <td class="py-3 px-4">
+                                    <div class="h-12">
+                                        <canvas id="cybIndexChart"></canvas>
+                                    </div>
+                                </td>
+                            </tr>
+                            
+                            <!-- 科创50 -->
+                            <tr class="index-card border-b border-gray-100 hover:bg-blue-50">
+                                <td class="py-3 px-4 text-sm font-medium">科创50</td>
+                                <td class="py-3 px-4 text-sm text-gray-500">KC50</td>
+                                <td class="py-3 px-4 text-right text-sm font-medium">1,089.34</td>
+                                <td class="py-3 px-4 text-right text-sm text-red-500">+22.78</td>
+                                <td class="py-3 px-4 text-right text-sm text-red-500">+2.13%</td>
+                                <td class="py-3 px-4 text-right text-sm">890</td>
+                                <td class="py-3 px-4">
+                                    <div class="h-12">
+                                        <canvas id="kc50IndexChart"></canvas>
+                                    </div>
+                                </td>
+                            </tr>
+                            
+                            <!-- 道琼斯工业指数 -->
+                            <tr class="index-card border-b border-gray-100 hover:bg-blue-50">
+                                <td class="py-3 px-4 text-sm font-medium">道琼斯工业</td>
+                                <td class="py-3 px-4 text-sm text-gray-500">DJIA</td>
+                                <td class="py-3 px-4 text-right text-sm font-medium">38,765.43</td>
+                                <td class="py-3 px-4 text-right text-sm text-red-500">+250.12</td>
+                                <td class="py-3 px-4 text-right text-sm text-red-500">+0.65%</td>
+                                <td class="py-3 px-4 text-right text-sm">2,345</td>
+                                <td class="py-3 px-4">
+                                    <div class="h-12">
+                                        <canvas id="djiaIndexChart"></canvas>
+                                    </div>
+                                </td>
+                            </tr>
+                            
+                            <!-- 纳斯达克指数 -->
+                            <tr class="index-card border-b border-gray-100 hover:bg-blue-50">
+                                <td class="py-3 px-4 text-sm font-medium">纳斯达克</td>
+                                <td class="py-3 px-4 text-sm text-gray-500">NASDAQ</td>
+                                <td class="py-3 px-4 text-right text-sm font-medium">16,234.56</td>
+                                <td class="py-3 px-4 text-right text-sm text-red-500">+214.78</td>
+                                <td class="py-3 px-4 text-right text-sm text-red-500">+1.34%</td>
+                                <td class="py-3 px-4 text-right text-sm">3,456</td>
+                                <td class="py-3 px-4">
+                                    <div class="h-12">
+                                        <canvas id="nasdaqIndexChart"></canvas>
+                                    </div>
+                                </td>
+                            </tr>
+                            
+                            <!-- 标普500指数 -->
+                            <tr class="index-card border-b border-gray-100 hover:bg-blue-50">
+                                <td class="py-3 px-4 text-sm font-medium">标普500</td>
+                                <td class="py-3 px-4 text-sm text-gray-500">SP500</td>
+                                <td class="py-3 px-4 text-right text-sm font-medium">5,234.67</td>
+                                <td class="py-3 px-4 text-right text-sm text-red-500">+51.23</td>
+                                <td class="py-3 px-4 text-right text-sm text-red-500">+0.98%</td>
+                                <td class="py-3 px-4 text-right text-sm">4,567</td>
+                                <td class="py-3 px-4">
+                                    <div class="h-12">
+                                        <canvas id="sp500IndexChart"></canvas>
+                                    </div>
+                                </td>
+                            </tr>
+                            
+                            <!-- 恒生指数 -->
+                            <tr class="index-card hover:bg-blue-50">
+                                <td class="py-3 px-4 text-sm font-medium">恒生指数</td>
+                                <td class="py-3 px-4 text-sm text-gray-500">HSI</td>
+                                <td class="py-3 px-4 text-right text-sm font-medium">19,876.34</td>
+                                <td class="py-3 px-4 text-right text-sm text-green-500">-89.56</td>
+                                <td class="py-3 px-4 text-right text-sm text-green-500">-0.45%</td>
+                                <td class="py-3 px-4 text-right text-sm">1,234</td>
+                                <td class="py-3 px-4">
+                                    <div class="h-12">
+                                        <canvas id="hsiIndexChart"></canvas>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            
+            <!-- A股市场信息 -->
+            <div class="market-section mb-8">
+                <div class="market-section-header flex justify-between items-center">
+                    <h3 class="text-lg font-semibold">A股市场信息</h3>
+                    <span class="text-xs opacity-80">采集时间: 2024-06-15 15:30:45</span>
+                </div>
+                
+                <div class="p-5">
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <!-- A股市场概览 -->
+                        <div class="col-span-1 lg:col-span-1">
+                            <h4 class="font-medium text-gray-700 mb-4">市场概览</h4>
+                            <div class="space-y-4">
+                                <div class="flex justify-between items-center">
+                                    <span class="text-gray-600">上涨家数</span>
+                                    <span class="font-medium text-red-500">3,124</span>
+                                </div>
+                                <div class="flex justify-between items-center">
+                                    <span class="text-gray-600">下跌家数</span>
+                                    <span class="font-medium text-green-500">1,567</span>
+                                </div>
+                                <div class="flex justify-between items-center">
+                                    <span class="text-gray-600">平盘家数</span>
+                                    <span class="font-medium">234</span>
+                                </div>
+                                <div class="flex justify-between items-center">
+                                    <span class="text-gray-600">涨停家数</span>
+                                    <span class="font-medium text-red-500">89</span>
+                                </div>
+                                <div class="flex justify-between items-center">
+                                    <span class="text-gray-600">跌停家数</span>
+                                    <span class="font-medium text-green-500">12</span>
+                                </div>
+                                <div class="flex justify-between items-center">
+                                    <span class="text-gray-600">成交额</span>
+                                    <span class="font-medium">9,876亿</span>
+                                </div>
+                                <div class="flex justify-between items-center">
+                                    <span class="text-gray-600">换手率</span>
+                                    <span class="font-medium">1.23%</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- A股市场走势图 -->
+                        <div class="col-span-1 lg:col-span-2">
+                            <h4 class="font-medium text-gray-700 mb-4">市场走势图</h4>
+                            <div class="market-chart-container">
+                                <canvas id="aStockChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- A股热门板块 -->
+                    <div class="mt-6">
+                        <h4 class="font-medium text-gray-700 mb-4">热门板块</h4>
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                            <div class="bg-blue-50 rounded-lg p-4">
+                                <div class="flex justify-between items-center mb-2">
+                                    <h5 class="font-medium">人工智能</h5>
+                                    <span class="text-red-500 font-medium">+3.45%</span>
+                                </div>
+                                <div class="flex flex-wrap gap-2">
+                                    <span class="text-xs bg-white px-2 py-1 rounded-full">科大讯飞 +5.67%</span>
+                                    <span class="text-xs bg-white px-2 py-1 rounded-full">寒武纪 +4.32%</span>
+                                    <span class="text-xs bg-white px-2 py-1 rounded-full">中科曙光 +3.89%</span>
+                                </div>
+                            </div>
+                            
+                            <div class="bg-blue-50 rounded-lg p-4">
+                                <div class="flex justify-between items-center mb-2">
+                                    <h5 class="font-medium">新能源</h5>
+                                    <span class="text-red-500 font-medium">+2.87%</span>
+                                </div>
+                                <div class="flex flex-wrap gap-2">
+                                    <span class="text-xs bg-white px-2 py-1 rounded-full">宁德时代 +3.21%</span>
+                                    <span class="text-xs bg-white px-2 py-1 rounded-full">隆基绿能 +2.98%</span>
+                                    <span class="text-xs bg-white px-2 py-1 rounded-full">阳光电源 +2.67%</span>
+                                </div>
+                            </div>
+                            
+                            <div class="bg-blue-50 rounded-lg p-4">
+                                <div class="flex justify-between items-center mb-2">
+                                    <h5 class="font-medium">半导体</h5>
+                                    <span class="text-red-500 font-medium">+2.56%</span>
+                                </div>
+                                <div class="flex flex-wrap gap-2">
+                                    <span class="text-xs bg-white px-2 py-1 rounded-full">中芯国际 +3.12%</span>
+                                    <span class="text-xs bg-white px-2 py-1 rounded-full">韦尔股份 +2.89%</span>
+                                    <span class="text-xs bg-white px-2 py-1 rounded-full">北方华创 +2.45%</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- A股涨幅榜 -->
+                    <div class="mt-6">
+                        <h4 class="font-medium text-gray-700 mb-4">A股涨幅榜</h4>
+                        <div class="overflow-x-auto">
+                            <table class="min-w-full">
+                                <thead>
+                                    <tr class="border-b border-gray-200">
+                                        <th class="py-2 px-4 text-left text-sm font-medium text-gray-500">排名</th>
+                                        <th class="py-2 px-4 text-left text-sm font-medium text-gray-500">股票名称</th>
+                                        <th class="py-2 px-4 text-left text-sm font-medium text-gray-500">股票代码</th>
+                                        <th class="py-2 px-4 text-left text-sm font-medium text-gray-500">最新价</th>
+                                        <th class="py-2 px-4 text-left text-sm font-medium text-gray-500">涨跌幅</th>
+                                        <th class="py-2 px-4 text-left text-sm font-medium text-gray-500">成交额(万)</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr class="stock-item border-b border-gray-100">
+                                        <td class="py-2 px-4 text-sm">1</td>
+                                        <td class="py-2 px-4 text-sm font-medium">科技先锋</td>
+                                        <td class="py-2 px-4 text-sm">600123</td>
+                                        <td class="py-2 px-4 text-sm">28.65</td>
+                                        <td class="py-2 px-4 text-sm text-red-500">+10.02%</td>
+                                        <td class="py-2 px-4 text-sm">23,456</td>
+                                    </tr>
+                                    <tr class="stock-item border-b border-gray-100">
+                                        <td class="py-2 px-4 text-sm">2</td>
+                                        <td class="py-2 px-4 text-sm font-medium">新能源科技</td>
+                                        <td class="py-2 px-4 text-sm">300456</td>
+                                        <td class="py-2 px-4 text-sm">45.32</td>
+                                        <td class="py-2 px-4 text-sm text-red-500">+10.01%</td>
+                                        <td class="py-2 px-4 text-sm">18,765</td>
+                                    </tr>
+                                    <tr class="stock-item border-b border-gray-100">
+                                        <td class="py-2 px-4 text-sm">3</td>
+                                        <td class="py-2 px-4 text-sm font-medium">创新医药</td>
+                                        <td class="py-2 px-4 text-sm">688789</td>
+                                        <td class="py-2 px-4 text-sm">67.89</td>
+                                        <td class="py-2 px-4 text-sm text-red-500">+10.00%</td>
+                                        <td class="py-2 px-4 text-sm">15,678</td>
+                                    </tr>
+                                    <tr class="stock-item border-b border-gray-100">
+                                        <td class="py-2 px-4 text-sm">4</td>
+                                        <td class="py-2 px-4 text-sm font-medium">智能装备</td>
+                                        <td class="py-2 px-4 text-sm">002345</td>
+                                        <td class="py-2 px-4 text-sm">18.76</td>
+                                        <td class="py-2 px-4 text-sm text-red-500">+9.98%</td>
+                                        <td class="py-2 px-4 text-sm">12,345</td>
+                                    </tr>
+                                    <tr class="stock-item">
+                                        <td class="py-2 px-4 text-sm">5</td>
+                                        <td class="py-2 px-4 text-sm font-medium">数字经济</td>
+                                        <td class="py-2 px-4 text-sm">600789</td>
+                                        <td class="py-2 px-4 text-sm">34.56</td>
+                                        <td class="py-2 px-4 text-sm text-red-500">+9.97%</td>
+                                        <td class="py-2 px-4 text-sm">10,987</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 美股市场信息 -->
+            <div class="market-section">
+                <div class="market-section-header flex justify-between items-center">
+                    <h3 class="text-lg font-semibold">美股市场信息</h3>
+                    <span class="text-xs opacity-80">采集时间: 2024-06-15 04:00:00</span>
+                </div>
+                
+                <div class="p-5">
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <!-- 美股市场概览 -->
+                        <div class="col-span-1 lg:col-span-1">
+                            <h4 class="font-medium text-gray-700 mb-4">市场概览</h4>
+                            <div class="space-y-4">
+                                <div class="flex justify-between items-center">
+                                    <span class="text-gray-600">上涨家数</span>
+                                    <span class="font-medium text-red-500">1,876</span>
+                                </div>
+                                <div class="flex justify-between items-center">
+                                    <span class="text-gray-600">下跌家数</span>
+                                    <span class="font-medium text-green-500">1,234</span>
+                                </div>
+                                <div class="flex justify-between items-center">
+                                    <span class="text-gray-600">平盘家数</span>
+                                    <span class="font-medium">345</span>
+                                </div>
+                                <div class="flex justify-between items-center">
+                                    <span class="text-gray-600">道琼斯成交额</span>
+                                    <span class="font-medium">2,345亿</span>
+                                </div>
+                                <div class="flex justify-between items-center">
+                                    <span class="text-gray-600">纳斯达克成交额</span>
+                                    <span class="font-medium">3,456亿</span>
+                                </div>
+                                <div class="flex justify-between items-center">
+                                    <span class="text-gray-600">标普500成交额</span>
+                                    <span class="font-medium">4,567亿</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- 美股市场走势图 -->
+                        <div class="col-span-1 lg:col-span-2">
+                            <h4 class="font-medium text-gray-700 mb-4">市场走势图</h4>
+                            <div class="market-chart-container">
+                                <canvas id="usStockChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 美股热门板块 -->
+                    <div class="mt-6">
+                        <h4 class="font-medium text-gray-700 mb-4">热门板块</h4>
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                            <div class="bg-blue-50 rounded-lg p-4">
+                                <div class="flex justify-between items-center mb-2">
+                                    <h5 class="font-medium">大型科技</h5>
+                                    <span class="text-red-500 font-medium">+2.13%</span>
+                                </div>
+                                <div class="flex flex-wrap gap-2">
+                                    <span class="text-xs bg-white px-2 py-1 rounded-full">苹果 +2.45%</span>
+                                    <span class="text-xs bg-white px-2 py-1 rounded-full">微软 +2.34%</span>
+                                    <span class="text-xs bg-white px-2 py-1 rounded-full">英伟达 +3.12%</span>
+                                </div>
+                            </div>
+                            
+                            <div class="bg-blue-50 rounded-lg p-4">
+                                <div class="flex justify-between items-center mb-2">
+                                    <h5 class="font-medium">人工智能</h5>
+                                    <span class="text-red-500 font-medium">+3.24%</span>
+                                </div>
+                                <div class="flex flex-wrap gap-2">
+                                    <span class="text-xs bg-white px-2 py-1 rounded-full">特斯拉 +4.56%</span>
+                                    <span class="text-xs bg-white px-2 py-1 rounded-full">Meta +3.78%</span>
+                                    <span class="text-xs bg-white px-2 py-1 rounded-full">谷歌 +2.98%</span>
+                                </div>
+                            </div>
+                            
+                            <div class="bg-blue-50 rounded-lg p-4">
+                                <div class="flex justify-between items-center mb-2">
+                                    <h5 class="font-medium">生物医药</h5>
+                                    <span class="text-red-500 font-medium">+1.87%</span>
+                                </div>
+                                <div class="flex flex-wrap gap-2">
+                                    <span class="text-xs bg-white px-2 py-1 rounded-full">辉瑞 +2.12%</span>
+                                    <span class="text-xs bg-white px-2 py-1 rounded-full">强生 +1.98%</span>
+                                    <span class="text-xs bg-white px-2 py-1 rounded-full">默沙东 +1.76%</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 美股涨幅榜 -->
+                    <div class="mt-6">
+                        <h4 class="font-medium text-gray-700 mb-4">美股涨幅榜</h4>
+                        <div class="overflow-x-auto">
+                            <table class="min-w-full">
+                                <thead>
+                                    <tr class="border-b border-gray-200">
+                                        <th class="py-2 px-4 text-left text-sm font-medium text-gray-500">排名</th>
+                                        <th class="py-2 px-4 text-left text-sm font-medium text-gray-500">股票名称</th>
+                                        <th class="py-2 px-4 text-left text-sm font-medium text-gray-500">股票代码</th>
+                                        <th class="py-2 px-4 text-left text-sm font-medium text-gray-500">最新价</th>
+                                        <th class="py-2 px-4 text-left text-sm font-medium text-gray-500">涨跌幅</th>
+                                        <th class="py-2 px-4 text-left text-sm font-medium text-gray-500">成交额(亿)</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr class="stock-item border-b border-gray-100">
+                                        <td class="py-2 px-4 text-sm">1</td>
+                                        <td class="py-2 px-4 text-sm font-medium">AI创新</td>
+                                        <td class="py-2 px-4 text-sm">AII</td>
+                                        <td class="py-2 px-4 text-sm">123.45</td>
+                                        <td class="py-2 px-4 text-sm text-red-500">+15.67%</td>
+                                        <td class="py-2 px-4 text-sm">23.45</td>
+                                    </tr>
+                                    <tr class="stock-item border-b border-gray-100">
+                                        <td class="py-2 px-4 text-sm">2</td>
+                                        <td class="py-2 px-4 text-sm font-medium">新能源X</td>
+                                        <td class="py-2 px-4 text-sm">NEX</td>
+                                        <td class="py-2 px-4 text-sm">89.76</td>
+                                        <td class="py-2 px-4 text-sm text-red-500">+12.34%</td>
+                                        <td class="py-2 px-4 text-sm">18.76</td>
+                                    </tr>
+                                    <tr class="stock-item border-b border-gray-100">
+                                        <td class="py-2 px-4 text-sm">3</td>
+                                        <td class="py-2 px-4 text-sm font-medium">科技未来</td>
+                                        <td class="py-2 px-4 text-sm">TFI</td>
+                                        <td class="py-2 px-4 text-sm">67.54</td>
+                                        <td class="py-2 px-4 text-sm text-red-500">+10.98%</td>
+                                        <td class="py-2 px-4 text-sm">15.67</td>
+                                    </tr>
+                                    <tr class="stock-item border-b border-gray-100">
+                                        <td class="py-2 px-4 text-sm">4</td>
+                                        <td class="py-2 px-4 text-sm font-medium">生物科技</td>
+                                        <td class="py-2 px-4 text-sm">BTX</td>
+                                        <td class="py-2 px-4 text-sm">98.65</td>
+                                        <td class="py-2 px-4 text-sm text-red-500">+9.87%</td>
+                                        <td class="py-2 px-4 text-sm">12.34</td>
+                                    </tr>
+                                    <tr class="stock-item">
+                                        <td class="py-2 px-4 text-sm">5</td>
+                                        <td class="py-2 px-4 text-sm font-medium">云计算</td>
+                                        <td class="py-2 px-4 text-sm">CLO</td>
+                                        <td class="py-2 px-4 text-sm">76.43</td>
+                                        <td class="py-2 px-4 text-sm text-red-500">+8.76%</td>
+                                        <td class="py-2 px-4 text-sm">10.98</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+        
+        <!-- 投资新闻信息收集与分析 -->
+        <section id="news" class="mb-10">
+            <div class="flex items-center justify-between mb-6">
+                <h2 class="text-xl font-bold text-gray-800 flex items-center">
+                    <i class="fas fa-newspaper text-blue-600 mr-2"></i>投资新闻分析
+                    <span class="ml-2 text-xs bg-red-100 text-red-600 px-2 py-0.5 rounded-full live-indicator">实时更新</span>
+                </h2>
+                <div class="flex items-center">
+                    <div class="flex mr-4">
+                        <button class="sort-btn active px-3 py-1 rounded-l-lg" data-sort="time" data-section="news">
+                            按时间
+                        </button>
+                        <button class="sort-btn px-3 py-1 rounded-r-lg" data-sort="credibility" data-section="news">
+                            按可信度
+                        </button>
+                    </div>
+                    <a href="#" class="text-blue-600 hover:text-blue-800 text-sm flex items-center">
+                        查看更多 <i class="fas fa-chevron-right ml-1 text-xs"></i>
+                    </a>
+                </div>
+            </div>
+            
+            <div id="news-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- 新闻卡片1 -->
+                <div class="card bg-white rounded-lg shadow overflow-hidden">
+                    <img src="https://s.coze.cn/image/NjwAuxO_-EA/" alt="人工智能产业政策" class="w-full h-48 object-cover">
+                    <div class="p-5">
+                        <div class="flex items-center mb-2">
+                            <span class="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded-full">AI</span>
+                            <span class="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded-full ml-2">科技</span>
+                        </div>
+                        <h3 class="text-lg font-semibold mb-2">人工智能产业迎来政策利好，多部委联合发文支持</h3>
+                        <p class="text-gray-600 text-sm mb-4 line-clamp-3">国家发改委等多部委联合发布《人工智能产业创新发展三年行动计划》，提出到2026年，我国人工智能产业综合实力要达到世界领先水平。</p>
+                        <div class="flex justify-between items-center text-sm">
+                            <div class="flex items-center text-gray-500">
+                                <i class="far fa-clock mr-1"></i> 2小时前
+                            </div>
+                            <div class="flex items-center text-gray-500">
+                                <i class="far fa-eye mr-1"></i> 1245
+                            </div>
+                            <div class="flex items-center text-gray-500">
+                                <i class="far fa-comment mr-1"></i> 32
+                            </div>
+                            <div class="credibility-score">可信度: 95%</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 新闻卡片2 -->
+                <div class="card bg-white rounded-lg shadow overflow-hidden">
+                    <img src="https://s.coze.cn/image/A3I_i4BwZE4/" alt="新能源汽车销量" class="w-full h-48 object-cover">
+                    <div class="p-5">
+                        <div class="flex items-center mb-2">
+                            <span class="text-xs bg-green-100 text-green-800 px-2 py-1 rounded-full">新能源</span>
+                            <span class="text-xs bg-green-100 text-green-800 px-2 py-1 rounded-full ml-2">汽车</span>
+                        </div>
+                        <h3 class="text-lg font-semibold mb-2">新能源汽车销量持续高增长，产业链公司业绩亮眼</h3>
+                        <p class="text-gray-600 text-sm mb-4 line-clamp-3">5月份我国新能源汽车销量同比增长42.8%，市场渗透率达到32.1%，多家产业链上市公司发布业绩预告，净利润同比增长超50%。</p>
+                        <div class="flex justify-between items-center text-sm">
+                            <div class="flex items-center text-gray-500">
+                                <i class="far fa-clock mr-1"></i> 5小时前
+                            </div>
+                            <div class="flex items-center text-gray-500">
+                                <i class="far fa-eye mr-1"></i> 986
+                            </div>
+                            <div class="flex items-center text-gray-500">
+                                <i class="far fa-comment mr-1"></i> 18
+                            </div>
+                            <div class="credibility-score">可信度: 92%</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 新闻卡片3 -->
+                <div class="card bg-white rounded-lg shadow overflow-hidden">
+                    <img src="https://s.coze.cn/image/7pWiP2S9IwQ/" alt="半导体行业" class="w-full h-48 object-cover">
+                    <div class="p-5">
+                        <div class="flex items-center mb-2">
+                            <span class="text-xs bg-purple-100 text-purple-800 px-2 py-1 rounded-full">半导体</span>
+                            <span class="text-xs bg-purple-100 text-purple-800 px-2 py-1 rounded-full ml-2">科技</span>
+                        </div>
+                        <h3 class="text-lg font-semibold mb-2">半导体行业景气度回升，国产替代进程加速</h3>
+                        <p class="text-gray-600 text-sm mb-4 line-clamp-3">全球半导体行业景气度持续回升，国内晶圆厂稼动率逐步提高，多家国产芯片设计公司产品获得客户验证，国产替代进程明显加速。</p>
+                        <div class="flex justify-between items-center text-sm">
+                            <div class="flex items-center text-gray-500">
+                                <i class="far fa-clock mr-1"></i> 昨天
+                            </div>
+                            <div class="flex items-center text-gray-500">
+                                <i class="far fa-eye mr-1"></i> 2156
+                            </div>
+                            <div class="flex items-center text-gray-500">
+                                <i class="far fa-comment mr-1"></i> 45
+                            </div>
+                            <div class="credibility-score">可信度: 90%</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 新闻卡片4 -->
+                <div class="card bg-white rounded-lg shadow overflow-hidden">
+                    <img src="https://s.coze.cn/image/c6vZ2WcZ5l0/" alt="医药创新" class="w-full h-48 object-cover">
+                    <div class="p-5">
+                        <div class="flex items-center mb-2">
+                            <span class="text-xs bg-red-100 text-red-800 px-2 py-1 rounded-full">医药</span>
+                            <span class="text-xs bg-red-100 text-red-800 px-2 py-1 rounded-full ml-2">创新</span>
+                        </div>
+                        <h3 class="text-lg font-semibold mb-2">创新药研发取得重大突破，国内药企国际竞争力提升</h3>
+                        <p class="text-gray-600 text-sm mb-4 line-clamp-3">我国药企自主研发的创新药在国际临床试验中取得积极结果，多个品种获得FDA突破性疗法认定，标志着中国创新药研发水平迈向新台阶。</p>
+                        <div class="flex justify-between items-center text-sm">
+                            <div class="flex items-center text-gray-500">
+                                <i class="far fa-clock mr-1"></i> 2天前
+                            </div>
+                            <div class="flex items-center text-gray-500">
+                                <i class="far fa-eye mr-1"></i> 1876
+                            </div>
+                            <div class="flex items-center text-gray-500">
+                                <i class="far fa-comment mr-1"></i> 38
+                            </div>
+                            <div class="credibility-score">可信度: 93%</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 新闻卡片5 -->
+                <div class="card bg-white rounded-lg shadow overflow-hidden">
+                    <img src="https://s.coze.cn/image/f5gH9JkL2mN/" alt="消费升级" class="w-full h-48 object-cover">
+                    <div class="p-5">
+                        <div class="flex items-center mb-2">
+                            <span class="text-xs bg-orange-100 text-orange-800 px-2 py-1 rounded-full">消费</span>
+                            <span class="text-xs bg-orange-100 text-orange-800 px-2 py-1 rounded-full ml-2">升级</span>
+                        </div>
+                        <h3 class="text-lg font-semibold mb-2">消费升级趋势明显，高端消费品市场快速增长</h3>
+                        <p class="text-gray-600 text-sm mb-4 line-clamp-3">随着居民收入水平提高和消费观念转变，我国高端消费品市场呈现快速增长态势，上半年高端白酒、奢侈品、高端家电等品类销售额同比增长超20%。</p>
+                        <div class="flex justify-between items-center text-sm">
+                            <div class="flex items-center text-gray-500">
+                                <i class="far fa-clock mr-1"></i> 3天前
+                            </div>
+                            <div class="flex items-center text-gray-500">
+                                <i class="far fa-eye mr-1"></i> 1567
+                            </div>
+                            <div class="flex items-center text-gray-500">
+                                <i class="far fa-comment mr-1"></i> 29
+                            </div>
+                            <div class="credibility-score">可信度: 91%</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 新闻卡片6 -->
+                <div class="card bg-white rounded-lg shadow overflow-hidden">
+                    <img src="https://s.coze.cn/image/j8kL2mN7pO/" alt="金融科技" class="w-full h-48 object-cover">
+                    <div class="p-5">
+                        <div class="flex items-center mb-2">
+                            <span class="text-xs bg-teal-100 text-teal-800 px-2 py-1 rounded-full">金融</span>
+                            <span class="text-xs bg-teal-100 text-teal-800 px-2 py-1 rounded-full ml-2">科技</span>
+                        </div>
+                        <h3 class="text-lg font-semibold mb-2">金融科技创新监管试点扩容，数字人民币应用场景丰富</h3>
+                        <p class="text-gray-600 text-sm mb-4 line-clamp-3">央行宣布扩大金融科技创新监管试点范围，数字人民币试点城市增至26个，应用场景涵盖生活缴费、交通出行、购物消费等多个领域，交易规模突破1000亿元。</p>
+                        <div class="flex justify-between items-center text-sm">
+                            <div class="flex items-center text-gray-500">
+                                <i class="far fa-clock mr-1"></i> 4天前
+                            </div>
+                            <div class="flex items-center text-gray-500">
+                                <i class="far fa-eye mr-1"></i> 1345
+                            </div>
+                            <div class="flex items-center text-gray-500">
+                                <i class="far fa-comment mr-1"></i> 24
+                            </div>
+                            <div class="credibility-score">可信度: 94%</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 新闻热度排行榜 -->
+            <div class="mt-8 bg-white rounded-lg shadow p-5">
+                <h3 class="text-lg font-semibold mb-4">新闻热度排行榜</h3>
+                <div id="news-ranking" class="space-y-4">
+                    <!-- 排行榜1 -->
+                    <div class="flex items-start">
+                        <div class="flex-shrink-0 w-8 h-8 bg-blue-600 text-white rounded-full flex items-center justify-center font-bold mr-3">1</div>
+                        <div class="flex-grow">
+                            <h4 class="font-medium text-gray-800">人工智能产业迎来政策利好，多部委联合发文支持</h4>
+                            <div class="flex items-center mt-1 text-sm text-gray-500">
+                                <span class="flex items-center mr-4"><i class="far fa-eye mr-1"></i> 1245</span>
+                                <span class="flex items-center"><i class="far fa-comment mr-1"></i> 32</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 排行榜2 -->
+                    <div class="flex items-start">
+                        <div class="flex-shrink-0 w-8 h-8 bg-blue-500 text-white rounded-full flex items-center justify-center font-bold mr-3">2</div>
+                        <div class="flex-grow">
+                            <h4 class="font-medium text-gray-800">半导体行业景气度回升，国产替代进程加速</h4>
+                            <div class="flex items-center mt-1 text-sm text-gray-500">
+                                <span class="flex items-center mr-4"><i class="far fa-eye mr-1"></i> 2156</span>
+                                <span class="flex items-center"><i class="far fa-comment mr-1"></i> 45</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 排行榜3 -->
+                    <div class="flex items-start">
+                        <div class="flex-shrink-0 w-8 h-8 bg-blue-400 text-white rounded-full flex items-center justify-center font-bold mr-3">3</div>
+                        <div class="flex-grow">
+                            <h4 class="font-medium text-gray-800">创新药研发取得重大突破，国内药企国际竞争力提升</h4>
+                            <div class="flex items-center mt-1 text-sm text-gray-500">
+                                <span class="flex items-center mr-4"><i class="far fa-eye mr-1"></i> 1876</span>
+                                <span class="flex items-center"><i class="far fa-comment mr-1"></i> 38</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 排行榜4 -->
+                    <div class="flex items-start">
+                        <div class="flex-shrink-0 w-8 h-8 bg-gray-300 text-gray-800 rounded-full flex items-center justify-center font-bold mr-3">4</div>
+                        <div class="flex-grow">
+                            <h4 class="font-medium text-gray-800">新能源汽车销量持续高增长，产业链公司业绩亮眼</h4>
+                            <div class="flex items-center mt-1 text-sm text-gray-500">
+                                <span class="flex items-center mr-4"><i class="far fa-eye mr-1"></i> 986</span>
+                                <span class="flex items-center"><i class="far fa-comment mr-1"></i> 18</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 排行榜5 -->
+                    <div class="flex items-start">
+                        <div class="flex-shrink-0 w-8 h-8 bg-gray-300 text-gray-800 rounded-full flex items-center justify-center font-bold mr-3">5</div>
+                        <div class="flex-grow">
+                            <h4 class="font-medium text-gray-800">消费升级趋势明显，高端消费品市场快速增长</h4>
+                            <div class="flex items-center mt-1 text-sm text-gray-500">
+                                <span class="flex items-center mr-4"><i class="far fa-eye mr-1"></i> 1567</span>
+                                <span class="flex items-center"><i class="far fa-comment mr-1"></i> 29</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+        
+        <!-- 事件挖掘与投资建议 -->
+        <section id="events" class="mb-10">
+            <div class="flex items-center justify-between mb-6">
+                <h2 class="text-xl font-bold text-gray-800 flex items-center">
+                    <i class="fas fa-lightbulb text-blue-600 mr-2"></i>事件挖掘与投资建议
+                </h2>
+                <div class="flex items-center">
+                    <div class="flex mr-4">
+                        <button class="sort-btn active px-3 py-1 rounded-l-lg" data-sort="time" data-section="events">
+                            按时间
+                        </button>
+                        <button class="sort-btn px-3 py-1 rounded-r-lg" data-sort="credibility" data-section="events">
+                            按可信度
+                        </button>
+                    </div>
+                    <a href="#" class="text-blue-600 hover:text-blue-800 text-sm flex items-center">
+                        查看更多 <i class="fas fa-chevron-right ml-1 text-xs"></i>
+                    </a>
+                </div>
+            </div>
+            
+            <div id="events-container" class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- 事件1 -->
+                <div class="card bg-white rounded-lg shadow p-5">
+                    <div class="flex items-center mb-4">
+                        <div class="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 mr-3">
+                            <i class="fas fa-robot"></i>
+                        </div>
+                        <h3 class="text-lg font-semibold">AI大模型技术突破事件分析</h3>
+                    </div>
+                    <p class="text-gray-600 text-sm mb-4">近期，国际科技巨头发布新一代大语言模型，在多模态理解、逻辑推理和创造性生成等方面取得重大突破，引发全球AI技术革命新浪潮。</p>
+                    
+                    <div class="mb-4">
+                        <h4 class="text-sm font-medium text-gray-700 mb-2">影响行业</h4>
+                        <div class="flex flex-wrap gap-2">
+                            <span class="text-xs bg-blue-50 text-blue-700 px-2 py-1 rounded-full">人工智能</span>
+                            <span class="text-xs bg-blue-50 text-blue-700 px-2 py-1 rounded-full">云计算</span>
+                            <span class="text-xs bg-blue-50 text-blue-700 px-2 py-1 rounded-full">半导体</span>
+                            <span class="text-xs bg-blue-50 text-blue-700 px-2 py-1 rounded-full">软件开发</span>
+                            <span class="text-xs bg-blue-50 text-blue-700 px-2 py-1 rounded-full">互联网</span>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-4">
+                        <h
